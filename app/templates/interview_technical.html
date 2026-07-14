@@ -1,0 +1,344 @@
+{% extends "base.html" %}
+{% block title %}Technical Interview{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-9">
+      <!-- Header -->
+      <div class="d-flex align-items-center gap-3 mb-4">
+        <div style="width:48px;height:48px;border-radius:12px;background:rgba(105,41,196,0.12);display:flex;align-items:center;justify-content:center;">
+          <i class="bi bi-code-slash fs-4" style="color:#a78bfa;"></i>
+        </div>
+        <div>
+          <h1 class="fw-bold mb-0">Technical Interview</h1>
+          <p class="text-secondary mb-0">Coding, system design &amp; algorithms practice</p>
+        </div>
+        <div class="ms-auto">
+          <span class="badge px-3 py-2" style="background:rgba(105,41,196,0.15);color:#a78bfa;border:1px solid rgba(105,41,196,0.3);">
+            <i class="bi bi-cpu me-1"></i>IBM Granite AI
+          </span>
+        </div>
+      </div>
+
+      <!-- Configuration Panel -->
+      <div class="card mb-4" id="configPanel">
+        <div class="card-header"><i class="bi bi-sliders me-2"></i>Interview Setup</div>
+        <div class="card-body p-4">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Target Role *</label>
+              <input type="text" id="roleInput" class="form-control" placeholder="e.g. Backend Engineer, ML Engineer" value="Software Engineer" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Tech Stack / Domain *</label>
+              <input type="text" id="techStackInput" class="form-control" placeholder="e.g. Python, Django, PostgreSQL, AWS" value="Python, JavaScript, React" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Experience Level</label>
+              <select id="experienceSelect" class="form-select">
+                <option>Entry-level (0–2 years)</option>
+                <option selected>Mid-level (3–5 years)</option>
+                <option>Senior (5–8 years)</option>
+                <option>Lead / Principal (8+ years)</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Number of Questions</label>
+              <select id="numQuestionsSelect" class="form-select">
+                <option value="3">3 questions (Quick)</option>
+                <option value="5" selected>5 questions (Standard)</option>
+                <option value="7">7 questions (Extended)</option>
+                <option value="10">10 questions (Full)</option>
+              </select>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold">Personalisation</label>
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" id="useResume" />
+                <label class="form-check-label" for="useResume">
+                  Use uploaded resume for personalised questions
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tech stack quick-pick chips -->
+          <div class="mt-3">
+            <small class="text-secondary d-block mb-2">Quick pick domains:</small>
+            <div class="d-flex flex-wrap gap-2">
+              {% for stack in ['Python / Django', 'Java / Spring Boot', 'React / Node.js', 'Machine Learning', 'Data Engineering', 'DevOps / Kubernetes', 'Mobile / Flutter', 'System Design'] %}
+              <button class="btn btn-sm btn-outline-secondary px-3" onclick="setTechStack('{{ stack }}')">{{ stack }}</button>
+              {% endfor %}
+            </div>
+          </div>
+
+          <hr style="border-color:var(--border-subtle);">
+          <button class="btn btn-lg w-100" style="background:linear-gradient(135deg,#6929c4,#0f62fe);color:#fff;border:none;border-radius:8px;font-weight:500;" id="generateBtn" onclick="generateQuestions()">
+            <span id="generateBtnText"><i class="bi bi-cpu me-2"></i>Generate Technical Questions with AI</span>
+            <span id="generateSpinner" class="d-none"><span class="spinner-border spinner-border-sm me-2"></span>Generating questions...</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Interview Session -->
+      <div id="interviewSession" class="d-none">
+        <!-- Progress -->
+        <div class="card mb-4">
+          <div class="card-body p-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="small fw-semibold">Interview Progress</span>
+              <span class="small text-secondary" id="progressText">0 / 0</span>
+            </div>
+            <div class="progress" style="height:8px;">
+              <div class="progress-bar" id="progressBar" style="width:0%;background:linear-gradient(90deg,#6929c4,#0f62fe);"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="questionsList"></div>
+
+        <div class="d-grid mt-4" id="finishSection" style="display:none!important;">
+          <button class="btn btn-lg" style="background:linear-gradient(135deg,#6929c4,#0f62fe);color:#fff;border:none;" id="scorecardBtn" onclick="generateScorecard()">
+            <span id="scorecardBtnText"><i class="bi bi-bar-chart me-2"></i>Generate Technical Scorecard</span>
+            <span id="scorecardSpinner" class="d-none"><span class="spinner-border spinner-border-sm me-2"></span>Generating...</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="scorecardSection" class="d-none mt-4"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let questions = [];
+let evaluations = [];
+const INTERVIEW_TYPE = 'Technical';
+
+function setTechStack(stack) {
+  document.getElementById('techStackInput').value = stack;
+  document.getElementById('techStackInput').focus();
+}
+
+async function generateQuestions() {
+  const role = document.getElementById('roleInput').value.trim() || 'Software Engineer';
+  const techStack = document.getElementById('techStackInput').value.trim() || 'Python';
+  const experience = document.getElementById('experienceSelect').value;
+  const numQuestions = parseInt(document.getElementById('numQuestionsSelect').value);
+  const useResume = document.getElementById('useResume').checked;
+
+  setLoading('generateBtn','generateBtnText','generateSpinner', true);
+  try {
+    const data = await apiFetch('/interview/generate-questions', {
+      method: 'POST',
+      body: JSON.stringify({ type: 'technical', role, tech_stack: techStack, experience, num_questions: numQuestions, use_resume: useResume })
+    });
+    questions = data.questions;
+    evaluations = new Array(questions.length).fill(null);
+    renderQuestions(role);
+    document.getElementById('interviewSession').classList.remove('d-none');
+    document.getElementById('configPanel').style.opacity = '0.5';
+    showToast(`${questions.length} technical questions generated!`, 'success');
+  } catch(e) {}
+  finally { setLoading('generateBtn','generateBtnText','generateSpinner', false); }
+}
+
+function setLoading(btnId, textId, spinnerId, state) {
+  document.getElementById(btnId).disabled = state;
+  document.getElementById(textId).classList.toggle('d-none', state);
+  document.getElementById(spinnerId).classList.toggle('d-none', !state);
+}
+
+function renderQuestions(role) {
+  const container = document.getElementById('questionsList');
+  container.innerHTML = questions.map((q, i) => `
+    <div class="card mb-4 fade-in" style="border-left:4px solid #6929c4;animation-delay:${i*0.08}s;">
+      <div class="card-header d-flex align-items-center justify-content-between">
+        <span><i class="bi bi-braces me-2" style="color:#a78bfa;"></i>Question ${i+1} of ${questions.length}</span>
+        <span id="qStatus_${i}" class="badge bg-secondary">Pending</span>
+      </div>
+      <div class="card-body p-4">
+        <div class="p-3 rounded mb-3" style="background:var(--surface-3);border-left:4px solid #6929c4;">
+          <p class="mb-0 fw-semibold">${escHtml(q)}</p>
+        </div>
+        <label class="form-label text-secondary small">Your Answer</label>
+        <textarea id="answer_${i}" class="form-control answer-textarea" rows="6"
+          placeholder="Explain your approach clearly. Use examples, mention time/space complexity for algorithms, discuss trade-offs for system design questions."
+          oninput="onAnswerInput(${i}, '${escHtml(role).replace(/'/g,"\\'")}')"></textarea>
+        <div id="feedback_${i}" class="d-none mt-2"></div>
+        <div class="d-flex gap-2 mt-3">
+          <button class="btn btn-primary" id="evalBtn_${i}" onclick="evaluateAnswer(${i}, '${escHtml(role).replace(/'/g,"\\'")}')">
+            <span id="evalBtnText_${i}"><i class="bi bi-stars me-1"></i>Evaluate Answer</span>
+            <span id="evalSpinner_${i}" class="d-none"><span class="spinner-border spinner-border-sm me-1"></span>Evaluating...</span>
+          </button>
+          <button class="btn btn-outline-secondary" onclick="clearAnswer(${i})"><i class="bi bi-arrow-counterclockwise"></i></button>
+        </div>
+        <div id="evalResult_${i}" class="mt-3 d-none"></div>
+      </div>
+    </div>`).join('');
+  updateProgress();
+}
+
+let feedbackTimers = {};
+function onAnswerInput(idx, role) {
+  clearTimeout(feedbackTimers[idx]);
+  feedbackTimers[idx] = setTimeout(() => requestFeedback(idx, role), 2500);
+}
+
+async function requestFeedback(idx, role) {
+  const answer = document.getElementById(`answer_${idx}`)?.value?.trim() || '';
+  if (answer.length < 30) return;
+  const fb = document.getElementById(`feedback_${idx}`);
+  fb.innerHTML = `<div class="feedback-bubble"><span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span></div>`;
+  fb.classList.remove('d-none');
+  try {
+    const data = await apiFetch('/interview/realtime-feedback', {
+      method: 'POST',
+      body: JSON.stringify({ question: questions[idx], answer, role })
+    });
+    fb.innerHTML = `<div class="feedback-bubble"><i class="bi bi-lightbulb text-warning me-2"></i><small>${escHtml(data.feedback)}</small></div>`;
+  } catch(e) { fb.classList.add('d-none'); }
+}
+
+async function evaluateAnswer(idx, role) {
+  const answer = document.getElementById(`answer_${idx}`)?.value?.trim() || '';
+  if (!answer || answer.length < 10) { showToast('Please write a more detailed answer', 'warning'); return; }
+  setLoading(`evalBtn_${idx}`, `evalBtnText_${idx}`, `evalSpinner_${idx}`, true);
+  try {
+    const data = await apiFetch('/interview/evaluate-answer', {
+      method: 'POST',
+      body: JSON.stringify({ question: questions[idx], answer, role, interview_type: INTERVIEW_TYPE })
+    });
+    evaluations[idx] = { question: questions[idx], answer, ...data };
+    renderEvaluation(idx, data);
+    updateProgress();
+    if (evaluations.filter(Boolean).length === questions.length) {
+      document.getElementById('finishSection').style.display = '';
+    }
+  } catch(e) {}
+  finally { setLoading(`evalBtn_${idx}`, `evalBtnText_${idx}`, `evalSpinner_${idx}`, false); }
+}
+
+function renderEvaluation(idx, data) {
+  const score = data.score || 0;
+  const rating = data.rating || 'Fair';
+  const ratingClass = { Excellent: 'score-excellent', Good: 'score-good', Fair: 'score-fair', Poor: 'score-poor' }[rating] || 'score-fair';
+  const s = (data.strengths||[]).map(x=>`<li class="small">${escHtml(x)}</li>`).join('');
+  const w = (data.weaknesses||[]).map(x=>`<li class="small">${escHtml(x)}</li>`).join('');
+  const missing = (data.keywords_missing||[]).map(k=>`<span class="badge bg-danger bg-opacity-20 text-danger border border-danger border-opacity-25 me-1 mb-1">${escHtml(k)}</span>`).join('');
+
+  document.getElementById(`evalResult_${idx}`).classList.remove('d-none');
+  document.getElementById(`evalResult_${idx}`).innerHTML = `
+    <div class="card fade-in" style="border-color:rgba(105,41,196,0.3);">
+      <div class="card-body p-3">
+        <div class="d-flex align-items-center gap-2 mb-3">
+          <span class="badge-score ${ratingClass}"><strong>${score}/10</strong></span>
+          <span class="badge-score ${ratingClass}">${rating}</span>
+        </div>
+        <div class="row g-3">
+          ${s?`<div class="col-md-6"><div class="small fw-semibold text-success mb-1"><i class="bi bi-check-circle-fill me-1"></i>Strengths</div><ul class="ps-3 mb-0">${s}</ul></div>`:''}
+          ${w?`<div class="col-md-6"><div class="small fw-semibold text-danger mb-1"><i class="bi bi-x-circle-fill me-1"></i>Weaknesses</div><ul class="ps-3 mb-0">${w}</ul></div>`:''}
+        </div>
+        ${data.ideal_answer_hints?`<div class="mt-3 p-2 rounded small" style="background:rgba(105,41,196,0.08);border:1px solid rgba(105,41,196,0.2);"><i class="bi bi-info-circle me-1" style="color:#a78bfa;"></i><strong>Ideal answer should include:</strong> ${escHtml(data.ideal_answer_hints)}</div>`:''}
+        ${data.feedback?`<div class="mt-2 p-2 rounded small" style="background:rgba(36,161,72,0.08);border:1px solid rgba(36,161,72,0.2);"><i class="bi bi-lightbulb me-1 text-success"></i>${escHtml(data.feedback)}</div>`:''}
+        ${missing?`<div class="mt-2"><small class="text-secondary d-block mb-1">Missing keywords/concepts:</small>${missing}</div>`:''}
+      </div>
+    </div>`;
+
+  document.getElementById(`qStatus_${idx}`).className = `badge ${score>=7?'bg-success':score>=5?'bg-warning text-dark':'bg-danger'}`;
+  document.getElementById(`qStatus_${idx}`).textContent = `${score}/10`;
+  document.getElementById(`evalBtn_${idx}`).innerHTML = `<i class="bi bi-check-circle-fill me-1"></i>Re-evaluate`;
+  document.getElementById(`evalBtn_${idx}`).disabled = false;
+}
+
+function clearAnswer(idx) {
+  document.getElementById(`answer_${idx}`).value = '';
+  document.getElementById(`feedback_${idx}`).classList.add('d-none');
+  document.getElementById(`evalResult_${idx}`).classList.add('d-none');
+  document.getElementById(`qStatus_${idx}`).className = 'badge bg-secondary';
+  document.getElementById(`qStatus_${idx}`).textContent = 'Pending';
+}
+
+function updateProgress() {
+  const answered = evaluations.filter(Boolean).length;
+  const total = questions.length;
+  document.getElementById('progressBar').style.width = (total ? answered/total*100 : 0) + '%';
+  document.getElementById('progressText').textContent = `${answered} / ${total} answered`;
+}
+
+async function generateScorecard() {
+  const role = document.getElementById('roleInput').value.trim() || 'Software Engineer';
+  const completed = evaluations.filter(Boolean);
+  if (!completed.length) { showToast('Complete at least one question first', 'warning'); return; }
+  setLoading('scorecardBtn', 'scorecardBtnText', 'scorecardSpinner', true);
+  try {
+    const data = await apiFetch('/interview/generate-scorecard', {
+      method: 'POST',
+      body: JSON.stringify({ qa_pairs: completed, role, interview_type: 'Technical' })
+    });
+    renderScorecard(data, role);
+    document.getElementById('scorecardSection').classList.remove('d-none');
+    document.getElementById('scorecardSection').scrollIntoView({ behavior:'smooth', block:'start' });
+    showToast('Technical scorecard generated!', 'success');
+  } catch(e) {}
+  finally { setLoading('scorecardBtn', 'scorecardBtnText', 'scorecardSpinner', false); }
+}
+
+function renderScorecard(data, role) {
+  const score = data.overall_score || 0;
+  const recColors = { 'Strong Hire':'#24a148','Hire':'#42be65','Maybe':'#f1c21b','No Hire':'#da1e28' };
+  const recColor = recColors[data.hire_recommendation] || '#6929c4';
+  const scoreColor = score>=70?'#24a148':score>=50?'#f1c21b':'#da1e28';
+  const s = (data.strengths||[]).map(x=>`<li class="small mb-1">${escHtml(x)}</li>`).join('');
+  const w = (data.weaknesses||[]).map(x=>`<li class="small mb-1">${escHtml(x)}</li>`).join('');
+  const recs = (data.learning_recommendations||[]).map(r=>`
+    <div class="p-3 rounded mb-2" style="background:var(--surface-3);border:1px solid var(--border-subtle);">
+      <div class="fw-semibold small">${escHtml(r.topic||'')}</div>
+      <div class="text-secondary small"><i class="bi bi-book me-1"></i>${escHtml(r.resource||'')}</div>
+      <div class="text-secondary small mt-1">${escHtml(r.reason||'')}</div>
+    </div>`).join('');
+  const nextSteps = (data.next_steps||[]).map((s,i)=>`<div class="d-flex align-items-start gap-2 mb-2"><span class="badge bg-primary rounded-circle" style="min-width:24px;">${i+1}</span><small>${escHtml(s)}</small></div>`).join('');
+
+  document.getElementById('scorecardSection').innerHTML = `
+    <div class="card fade-in" style="border-color:rgba(105,41,196,0.3);">
+      <div class="card-header d-flex align-items-center gap-2">
+        <i class="bi bi-bar-chart" style="color:#a78bfa;"></i>
+        <span>Technical Scorecard — <strong>${escHtml(role)}</strong></span>
+      </div>
+      <div class="card-body p-4">
+        <div class="row align-items-center g-4 mb-4">
+          <div class="col-auto">
+            <div class="score-ring pulse-ring" style="border-color:${scoreColor};color:${scoreColor};">${score}</div>
+          </div>
+          <div class="col">
+            <div class="fs-4 fw-bold mb-1">Technical Score: ${score}/100</div>
+            <div class="mb-2"><span style="padding:.35em .9em;border-radius:6px;font-weight:600;font-size:.9rem;background:${recColor}22;color:${recColor};border:1px solid ${recColor}55;">${data.hire_recommendation||'N/A'}</span></div>
+            <div class="progress" style="height:10px;max-width:300px;"><div class="progress-bar" style="width:${score}%;background:${scoreColor};"></div></div>
+          </div>
+        </div>
+        <p class="text-secondary small mb-4">${escHtml(data.summary||'')}</p>
+        <div class="row g-4">
+          <div class="col-md-6"><div class="fw-semibold mb-2 text-success"><i class="bi bi-trophy me-1"></i>Strengths</div><ul class="ps-3">${s}</ul></div>
+          <div class="col-md-6"><div class="fw-semibold mb-2 text-danger"><i class="bi bi-exclamation-triangle me-1"></i>Areas to Improve</div><ul class="ps-3">${w}</ul></div>
+        </div>
+        ${recs?`<hr style="border-color:var(--border-subtle);"><div class="fw-semibold mb-3"><i class="bi bi-book me-2 text-primary"></i>Learning Recommendations</div>${recs}`:''}
+        ${nextSteps?`<hr style="border-color:var(--border-subtle);"><div class="fw-semibold mb-3"><i class="bi bi-arrow-right-circle me-2 text-primary"></i>Next Steps</div>${nextSteps}`:''}
+        <div class="mt-4 d-flex gap-2 flex-wrap">
+          <a href="/scorecard" class="btn btn-primary"><i class="bi bi-bar-chart me-1"></i>Full Scorecard Page</a>
+          <button class="btn btn-outline-secondary" onclick="location.reload()"><i class="bi bi-arrow-repeat me-1"></i>New Interview</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function escHtml(text) {
+  if (!text) return '';
+  const div = document.createElement('div');
+  div.appendChild(document.createTextNode(String(text)));
+  return div.innerHTML;
+}
+</script>
+{% endblock %}

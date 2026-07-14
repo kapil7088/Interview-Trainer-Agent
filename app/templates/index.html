@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+
+{% block content %}
+
+<!-- ===================== HERO ===================== -->
+<section class="hero-gradient py-5">
+  <div class="container py-4">
+    <div class="row align-items-center">
+      <div class="col-lg-6 pe-lg-5">
+        <div class="mb-3">
+          <span class="badge bg-primary bg-opacity-20 text-primary border border-primary border-opacity-25 px-3 py-2">
+            <i class="bi bi-stars me-1"></i>IBM watsonx.ai Powered
+          </span>
+        </div>
+        <h1 class="display-4 fw-bold hero-title mb-3" style="line-height:1.2;">
+          Ace Your Next<br>
+          <span style="background: linear-gradient(90deg, #0f62fe, #6929c4); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+            Interview
+          </span>
+          with AI
+        </h1>
+        <p class="lead text-secondary mb-4">
+          Practice HR and Technical interviews with personalised questions powered by IBM Granite AI.
+          Get real-time feedback, detailed scorecards, and learning recommendations.
+        </p>
+        <div class="d-flex flex-wrap gap-3">
+          <a href="/interview/hr" class="btn btn-gradient btn-lg px-4">
+            <i class="bi bi-play-fill me-2"></i>Start HR Interview
+          </a>
+          <a href="/interview/technical" class="btn btn-outline-primary btn-lg px-4">
+            <i class="bi bi-code-slash me-2"></i>Technical Interview
+          </a>
+        </div>
+        <div class="mt-4 d-flex flex-wrap gap-4">
+          <div class="d-flex align-items-center gap-2 text-secondary small">
+            <i class="bi bi-check-circle-fill text-success"></i>Free to use
+          </div>
+          <div class="d-flex align-items-center gap-2 text-secondary small">
+            <i class="bi bi-check-circle-fill text-success"></i>AI-powered feedback
+          </div>
+          <div class="d-flex align-items-center gap-2 text-secondary small">
+            <i class="bi bi-check-circle-fill text-success"></i>Resume analysis
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6 mt-5 mt-lg-0">
+        <!-- Animated mock interface -->
+        <div class="card card-glass p-3 fade-in">
+          <div class="card-header d-flex align-items-center gap-2 border-0" style="background:transparent;">
+            <div class="d-flex gap-1">
+              <span style="width:10px;height:10px;border-radius:50%;background:#da1e28;display:block;"></span>
+              <span style="width:10px;height:10px;border-radius:50%;background:#f1c21b;display:block;"></span>
+              <span style="width:10px;height:10px;border-radius:50%;background:#24a148;display:block;"></span>
+            </div>
+            <span class="text-secondary small ms-2">AI Interview Session</span>
+          </div>
+          <div class="p-2">
+            <div class="question-card mb-3">
+              <div class="d-flex align-items-start gap-2">
+                <i class="bi bi-robot text-primary mt-1"></i>
+                <div>
+                  <small class="text-secondary d-block mb-1">IBM Granite AI</small>
+                  <p class="mb-0 small">Tell me about a time you had to lead a cross-functional team through a challenging project. What was your approach?</p>
+                </div>
+              </div>
+            </div>
+            <div class="p-3 rounded" style="background:var(--surface-4); border:1px solid var(--border-subtle);">
+              <small class="text-secondary">Your answer...</small>
+              <p class="mb-0 small mt-1">I led a 5-person team during a critical product launch. I established clear communication channels...</p>
+            </div>
+            <div class="feedback-bubble mt-3 fade-in">
+              <div class="d-flex align-items-start gap-2">
+                <i class="bi bi-lightbulb text-warning"></i>
+                <div>
+                  <small class="fw-semibold d-block">AI Feedback</small>
+                  <small>Strong opening with specifics! Consider adding the outcome metrics to strengthen your answer.</small>
+                </div>
+              </div>
+            </div>
+            <div class="d-flex gap-2 mt-3 align-items-center">
+              <span class="badge score-excellent badge-score">Score: 8/10</span>
+              <span class="badge score-excellent badge-score">Excellent</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== STATS ===================== -->
+<section class="py-4 border-bottom" style="border-color:var(--border-subtle)!important;">
+  <div class="container">
+    <div class="row text-center g-4">
+      {% for stat in [
+        ("10+", "Interview Types", "bi-briefcase"),
+        ("50+", "Question Categories", "bi-list-check"),
+        ("Real-time", "AI Feedback", "bi-lightning-charge"),
+        ("IBM Granite", "AI Model", "bi-cpu")
+      ] %}
+      <div class="col-6 col-md-3">
+        <div class="py-3">
+          <div class="fs-2 fw-bold text-primary">{{ stat[0] }}</div>
+          <div class="small text-secondary"><i class="bi {{ stat[2] }} me-1"></i>{{ stat[1] }}</div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ===================== FEATURES ===================== -->
+<section class="py-5">
+  <div class="container">
+    <div class="text-center mb-5">
+      <h2 class="fw-bold fs-1">Everything You Need to Prepare</h2>
+      <p class="text-secondary lead">A complete interview coaching platform — from question practice to detailed reports</p>
+    </div>
+    <div class="row g-4">
+      {% set features = [
+        ("bi-people-fill", "brand-primary", "HR Interview", "Behavioural, situational, and culture-fit questions tailored to your role and experience level.", "/interview/hr", "Start HR Interview"),
+        ("bi-code-slash", "brand-secondary", "Technical Interview", "Role-specific coding, system design, and problem-solving questions across any tech stack.", "/interview/technical", "Start Technical"),
+        ("bi-file-earmark-person", "brand-accent", "Resume Analysis", "Upload your PDF resume. AI extracts skills, gaps, strengths, and generates personalised questions.", "/resume/", "Upload Resume"),
+        ("bi-star-fill", "brand-warning", "Answer Evaluation", "Every answer is scored 1–10 with strengths, weaknesses, and ideal answer guidance.", "#", ""),
+        ("bi-graph-up", "brand-success", "Interview Scorecard", "Overall performance report: hire recommendation, competencies, and summary.", "/scorecard", "View Scorecard"),
+        ("bi-book", "brand-danger", "Learning Recommendations", "Personalised book/course suggestions based on your weak areas.", "#", ""),
+      ] %}
+      {% for icon, color, title, desc, link, btn_text in features %}
+      <div class="col-md-6 col-lg-4">
+        <div class="card h-100 fade-in" style="transition: transform 0.2s;" onmouseover="this.style.transform='translateY(-4px)'" onmouseout="this.style.transform='none'">
+          <div class="card-body p-4">
+            <div class="mb-3">
+              <div style="width:48px;height:48px;border-radius:12px;background:rgba(15,98,254,0.12);display:flex;align-items:center;justify-content:center;">
+                <i class="bi {{ icon }} fs-4 text-primary"></i>
+              </div>
+            </div>
+            <h5 class="fw-semibold mb-2">{{ title }}</h5>
+            <p class="text-secondary small mb-3">{{ desc }}</p>
+            {% if btn_text %}
+            <a href="{{ link }}" class="btn btn-outline-primary btn-sm">{{ btn_text }} <i class="bi bi-arrow-right ms-1"></i></a>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ===================== HOW IT WORKS ===================== -->
+<section class="py-5" style="background:var(--surface-2);">
+  <div class="container">
+    <div class="text-center mb-5">
+      <h2 class="fw-bold fs-1">How It Works</h2>
+      <p class="text-secondary">Four simple steps to interview success</p>
+    </div>
+    <div class="row g-4 justify-content-center">
+      {% for step in [
+        ("1", "bi-upload", "Upload Resume", "Upload your PDF resume for personalised, context-aware interview questions."),
+        ("2", "bi-chat-dots", "Choose Interview Type", "Pick HR or Technical interview and set your target role and tech stack."),
+        ("3", "bi-pencil-square", "Answer Questions", "Answer AI-generated questions and receive real-time coaching feedback."),
+        ("4", "bi-bar-chart", "Get Your Scorecard", "Receive a full report: scores, strengths, weaknesses, and learning plan."),
+      ] %}
+      <div class="col-sm-6 col-lg-3 text-center">
+        <div class="p-3">
+          <div class="score-ring pulse-ring mx-auto mb-3" style="width:64px;height:64px;font-size:1.3rem;border-color:var(--brand-primary);">
+            {{ step[0] }}
+          </div>
+          <i class="bi {{ step[1] }} fs-3 text-primary mb-2 d-block"></i>
+          <h6 class="fw-semibold">{{ step[2] }}</h6>
+          <p class="text-secondary small">{{ step[3] }}</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="text-center mt-4">
+      <a href="/resume/" class="btn btn-gradient btn-lg px-5">
+        <i class="bi bi-rocket-takeoff me-2"></i>Get Started Now
+      </a>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

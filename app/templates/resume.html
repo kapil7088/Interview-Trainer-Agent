@@ -1,0 +1,273 @@
+{% extends "base.html" %}
+{% block title %}Resume Upload & Analysis{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-9">
+      <div class="d-flex align-items-center gap-3 mb-4">
+        <div style="width:48px;height:48px;border-radius:12px;background:rgba(0,180,216,0.12);display:flex;align-items:center;justify-content:center;">
+          <i class="bi bi-file-earmark-person fs-4" style="color:var(--brand-accent);"></i>
+        </div>
+        <div>
+          <h1 class="fw-bold mb-0">Resume Analysis</h1>
+          <p class="text-secondary mb-0">Upload your PDF resume for AI-powered analysis and personalised interview prep</p>
+        </div>
+      </div>
+
+      <!-- Upload Card -->
+      <div class="card mb-4" id="uploadSection">
+        <div class="card-header"><i class="bi bi-cloud-upload me-2"></i>Upload PDF Resume</div>
+        <div class="card-body p-4">
+          <div class="dropzone" id="dropzone">
+            <input type="file" id="resumeFile" accept=".pdf" class="d-none" />
+            <i class="bi bi-file-earmark-pdf fs-1 text-secondary mb-3 d-block"></i>
+            <h5 class="fw-semibold mb-2">Drag & drop your resume here</h5>
+            <p class="text-secondary small mb-3">Supports PDF format · Max 16 MB</p>
+            <button class="btn btn-primary" onclick="document.getElementById('resumeFile').click()">
+              <i class="bi bi-folder2-open me-2"></i>Browse Files
+            </button>
+          </div>
+
+          <div id="filePreview" class="d-none mt-3 p-3 rounded d-flex align-items-center gap-3" style="background:var(--surface-3);border:1px solid var(--border-subtle);">
+            <i class="bi bi-file-earmark-pdf fs-2 text-danger"></i>
+            <div class="flex-grow-1">
+              <div class="fw-semibold" id="fileName">—</div>
+              <small class="text-secondary" id="fileSize">—</small>
+            </div>
+            <button class="btn btn-sm btn-outline-danger" onclick="clearFile()">
+              <i class="bi bi-x-lg"></i>
+            </button>
+          </div>
+
+          <div class="mt-3 d-flex gap-2">
+            <button class="btn btn-gradient flex-grow-1" id="analyseBtn" disabled onclick="uploadResume()">
+              <span id="analyseBtnText"><i class="bi bi-cpu me-2"></i>Analyse with IBM watsonx.ai</span>
+              <span id="analyseSpinner" class="d-none">
+                <span class="spinner-border spinner-border-sm me-2"></span>Analysing...
+              </span>
+            </button>
+            {% if resume_data %}
+            <button class="btn btn-outline-danger" onclick="clearResume()" title="Clear uploaded resume">
+              <i class="bi bi-trash"></i>
+            </button>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Results Section — populated by renderResults() JS call below -->
+      <div id="resultsSection" class="{% if not resume_data %}d-none{% endif %}">
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let selectedFile = null;
+
+/* ---- Dropzone drag & drop ---- */
+const dz = document.getElementById('dropzone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+dz.addEventListener('drop', e => {
+  e.preventDefault();
+  dz.classList.remove('drag-over');
+  const files = e.dataTransfer.files;
+  if (files[0]) setFile(files[0]);
+});
+
+document.getElementById('resumeFile').addEventListener('change', e => {
+  if (e.target.files[0]) setFile(e.target.files[0]);
+});
+
+function setFile(file) {
+  if (!file.name.toLowerCase().endsWith('.pdf')) {
+    showToast('Only PDF files are accepted', 'danger');
+    return;
+  }
+  selectedFile = file;
+  document.getElementById('filePreview').classList.remove('d-none');
+  document.getElementById('dropzone').style.display = 'none';
+  document.getElementById('fileName').textContent = file.name;
+  document.getElementById('fileSize').textContent = (file.size / 1024).toFixed(1) + ' KB';
+  document.getElementById('analyseBtn').disabled = false;
+}
+
+function clearFile() {
+  selectedFile = null;
+  document.getElementById('filePreview').classList.add('d-none');
+  document.getElementById('dropzone').style.display = '';
+  document.getElementById('resumeFile').value = '';
+  document.getElementById('analyseBtn').disabled = true;
+}
+
+async function uploadResume() {
+  if (!selectedFile) return;
+  const btn = document.getElementById('analyseBtn');
+  const btnText = document.getElementById('analyseBtnText');
+  const spinner = document.getElementById('analyseSpinner');
+
+  btn.disabled = true;
+  btnText.classList.add('d-none');
+  spinner.classList.remove('d-none');
+
+  const formData = new FormData();
+  formData.append('resume', selectedFile);
+
+  try {
+    const res = await fetch('/resume/upload', { method: 'POST', body: formData });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Upload failed');
+    showToast('Resume analysed successfully!', 'success');
+    renderResults(data.data);
+    document.getElementById('resultsSection').classList.remove('d-none');
+  } catch (err) {
+    showToast(err.message, 'danger');
+  } finally {
+    btn.disabled = false;
+    btnText.classList.remove('d-none');
+    spinner.classList.add('d-none');
+  }
+}
+
+async function clearResume() {
+  if (!confirm('Clear uploaded resume?')) return;
+  await fetch('/resume/clear', { method: 'POST' });
+  document.getElementById('resultsSection').classList.add('d-none');
+  clearFile();
+  showToast('Resume cleared', 'info');
+}
+
+function getScoreColor(score) {
+  if (score >= 80) return '#24a148';
+  if (score >= 60) return '#00b4d8';
+  if (score >= 40) return '#f1c21b';
+  return '#da1e28';
+}
+
+function renderResults(data) {
+  const section = document.getElementById('resultsSection');
+  const score = data.overall_score || 0;
+  const color = getScoreColor(score);
+  const skills = (data.technical_skills || []).map(s => `<span class="skill-tag">${s}</span>`).join('');
+  const softSkills = (data.soft_skills || []).map(s => `<span class="skill-tag" style="background:rgba(36,161,72,0.1);border-color:rgba(36,161,72,0.3);color:#42be65;">${s}</span>`).join('');
+  const strengths = (data.strengths || []).map(s => `<div class="d-flex align-items-start gap-2 mb-2"><i class="bi bi-check-circle-fill text-success small mt-1 flex-shrink-0"></i><small>${s}</small></div>`).join('');
+  const gaps = (data.gaps || []).map(g => `<div class="d-flex align-items-start gap-2 mb-2"><i class="bi bi-exclamation-circle text-warning small mt-1 flex-shrink-0"></i><small>${g}</small></div>`).join('');
+  const achievements = (data.key_achievements || []).map(a => `<li class="small mb-1">${a}</li>`).join('');
+
+  section.innerHTML = `
+    <div class="fade-in">
+      <!-- Score Overview -->
+      <div class="card mb-4">
+        <div class="card-header"><i class="bi bi-graph-up me-2"></i>Resume Score Overview</div>
+        <div class="card-body p-4">
+          <div class="row align-items-center g-4">
+            <div class="col-auto">
+              <div class="score-ring pulse-ring" style="border-color:${color};color:${color};">
+                ${score}
+              </div>
+            </div>
+            <div class="col">
+              <div class="fw-bold fs-5 mb-1">${data.candidate_name || 'Candidate'}</div>
+              <div class="text-secondary mb-1"><i class="bi bi-briefcase me-1"></i>${data.primary_role || 'N/A'}</div>
+              <div class="text-secondary small"><i class="bi bi-calendar3 me-1"></i>${data.years_of_experience || 'N/A'} &nbsp;·&nbsp; <i class="bi bi-mortarboard me-1"></i>${data.education || 'N/A'}</div>
+              <div class="mt-2">
+                <div class="progress" style="height:8px;">
+                  <div class="progress-bar" style="width:${score}%;background:${color};"></div>
+                </div>
+                <small class="text-secondary">Resume Score: ${score}/100</small>
+              </div>
+            </div>
+          </div>
+          <hr style="border-color:var(--border-subtle);">
+          <p class="mb-0 small text-secondary">${data.summary || ''}</p>
+        </div>
+      </div>
+
+      <div class="row g-4">
+        <!-- Skills -->
+        <div class="col-md-6">
+          <div class="card h-100">
+            <div class="card-header"><i class="bi bi-tools me-2"></i>Technical Skills</div>
+            <div class="card-body p-4">${skills || '<span class="text-secondary small">No technical skills found</span>'}</div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="card h-100">
+            <div class="card-header"><i class="bi bi-person-heart me-2"></i>Soft Skills</div>
+            <div class="card-body p-4">${softSkills || '<span class="text-secondary small">No soft skills found</span>'}</div>
+          </div>
+        </div>
+
+        <!-- Strengths & Gaps -->
+        <div class="col-md-6">
+          <div class="card h-100">
+            <div class="card-header"><i class="bi bi-trophy me-2 text-success"></i>Strengths</div>
+            <div class="card-body p-4">${strengths || '<span class="text-secondary small">No data</span>'}</div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="card h-100">
+            <div class="card-header"><i class="bi bi-exclamation-triangle me-2 text-warning"></i>Gaps to Address</div>
+            <div class="card-body p-4">${gaps || '<span class="text-secondary small">No significant gaps found</span>'}</div>
+          </div>
+        </div>
+
+        <!-- Achievements -->
+        ${achievements ? `
+        <div class="col-12">
+          <div class="card">
+            <div class="card-header"><i class="bi bi-star me-2 text-warning"></i>Key Achievements</div>
+            <div class="card-body p-4"><ul class="mb-0 ps-3">${achievements}</ul></div>
+          </div>
+        </div>` : ''}
+      </div>
+
+      <!-- Next Steps -->
+      <div class="card mt-4">
+        <div class="card-header"><i class="bi bi-arrow-right-circle me-2 text-primary"></i>Recommended Next Steps</div>
+        <div class="card-body p-4">
+          <div class="row g-3">
+            <div class="col-md-4">
+              <a href="/interview/hr" class="btn btn-outline-primary w-100 d-flex align-items-center gap-2 p-3">
+                <i class="bi bi-people fs-5"></i>
+                <div class="text-start">
+                  <div class="fw-semibold">HR Interview</div>
+                  <small class="text-secondary">Use resume context</small>
+                </div>
+              </a>
+            </div>
+            <div class="col-md-4">
+              <a href="/interview/technical" class="btn btn-outline-primary w-100 d-flex align-items-center gap-2 p-3">
+                <i class="bi bi-code-slash fs-5"></i>
+                <div class="text-start">
+                  <div class="fw-semibold">Technical Interview</div>
+                  <small class="text-secondary">Skill-based questions</small>
+                </div>
+              </a>
+            </div>
+            <div class="col-md-4">
+              <a href="/dashboard" class="btn btn-outline-secondary w-100 d-flex align-items-center gap-2 p-3">
+                <i class="bi bi-speedometer2 fs-5"></i>
+                <div class="text-start">
+                  <div class="fw-semibold">Dashboard</div>
+                  <small class="text-secondary">Full overview</small>
+                </div>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+// Render server-side data if present
+{% if resume_data %}
+renderResults({{ resume_data | tojson }});
+{% endif %}
+</script>
+{% endblock %}

@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}AI Interview Trainer{% endblock %} — Powered by IBM watsonx.ai</title>
+
+  <!-- Bootstrap 5.3 -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
+  <!-- Bootstrap Icons -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ============================================================
+       CSS Custom Properties
+    ============================================================ */
+    :root {
+      --brand-primary: #0f62fe;
+      --brand-secondary: #6929c4;
+      --brand-accent: #00b4d8;
+      --brand-success: #24a148;
+      --brand-warning: #f1c21b;
+      --brand-danger: #da1e28;
+      --surface-1: #161616;
+      --surface-2: #1c1c1c;
+      --surface-3: #262626;
+      --surface-4: #353535;
+      --text-primary: #f4f4f4;
+      --text-secondary: #a8a8a8;
+      --border-subtle: #393939;
+      --radius: 12px;
+      --transition: 0.2s ease;
+    }
+
+    [data-bs-theme="light"] {
+      --surface-1: #ffffff;
+      --surface-2: #f4f4f4;
+      --surface-3: #e8e8e8;
+      --surface-4: #d1d1d1;
+      --text-primary: #161616;
+      --text-secondary: #525252;
+      --border-subtle: #c6c6c6;
+    }
+
+    /* ============================================================
+       Base
+    ============================================================ */
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--surface-1);
+      color: var(--text-primary);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    /* ============================================================
+       Navbar
+    ============================================================ */
+    .navbar-brand-logo {
+      width: 32px; height: 32px;
+      background: var(--brand-primary);
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 14px;
+      color: #fff;
+      margin-right: 8px;
+    }
+
+    .main-nav {
+      background: rgba(22, 22, 22, 0.95);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 0.75rem 0;
+    }
+
+    [data-bs-theme="light"] .main-nav {
+      background: rgba(255,255,255,0.95);
+    }
+
+    .nav-link { font-weight: 500; transition: color var(--transition); }
+    .nav-link:hover { color: var(--brand-accent) !important; }
+
+    /* ============================================================
+       Cards
+    ============================================================ */
+    .card {
+      background: var(--surface-2);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius);
+    }
+
+    .card-header {
+      background: var(--surface-3);
+      border-bottom: 1px solid var(--border-subtle);
+      font-weight: 600;
+      border-radius: var(--radius) var(--radius) 0 0 !important;
+    }
+
+    .card-glass {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      backdrop-filter: blur(8px);
+    }
+
+    /* ============================================================
+       Buttons
+    ============================================================ */
+    .btn { font-weight: 500; border-radius: 8px; transition: all var(--transition); }
+
+    .btn-primary {
+      background: var(--brand-primary);
+      border-color: var(--brand-primary);
+    }
+    .btn-primary:hover { background: #0353e9; border-color: #0353e9; transform: translateY(-1px); }
+
+    .btn-gradient {
+      background: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary));
+      border: none;
+      color: #fff;
+    }
+    .btn-gradient:hover { opacity: 0.9; transform: translateY(-1px); color: #fff; }
+
+    /* ============================================================
+       Progress / Scores
+    ============================================================ */
+    .score-ring {
+      width: 100px; height: 100px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.6rem;
+      font-weight: 700;
+      border: 4px solid var(--brand-primary);
+    }
+
+    .progress { border-radius: 100px; background: var(--surface-4); }
+    .progress-bar { border-radius: 100px; transition: width 1s ease; }
+
+    /* ============================================================
+       Question / Answer Cards
+    ============================================================ */
+    .question-card {
+      border-left: 4px solid var(--brand-primary);
+      background: var(--surface-3);
+      border-radius: 0 var(--radius) var(--radius) 0;
+      padding: 1.25rem;
+    }
+
+    .answer-textarea {
+      background: var(--surface-3) !important;
+      border: 1px solid var(--border-subtle) !important;
+      color: var(--text-primary) !important;
+      border-radius: 8px;
+      resize: vertical;
+      min-height: 120px;
+      transition: border-color var(--transition);
+    }
+    .answer-textarea:focus {
+      border-color: var(--brand-primary) !important;
+      box-shadow: 0 0 0 3px rgba(15,98,254,0.15) !important;
+      outline: none;
+    }
+
+    /* ============================================================
+       Evaluation badges
+    ============================================================ */
+    .badge-score {
+      font-size: 0.9rem;
+      padding: 0.4em 0.8em;
+      border-radius: 6px;
+    }
+
+    .score-excellent { background: rgba(36,161,72,0.15); color: #42be65; border: 1px solid #42be65; }
+    .score-good { background: rgba(0,180,216,0.15); color: #00b4d8; border: 1px solid #00b4d8; }
+    .score-fair { background: rgba(241,194,27,0.15); color: #f1c21b; border: 1px solid #f1c21b; }
+    .score-poor { background: rgba(218,30,40,0.15); color: #fa4d56; border: 1px solid #fa4d56; }
+
+    /* ============================================================
+       Typing indicator / Loading
+    ============================================================ */
+    .typing-dot {
+      display: inline-block; width: 8px; height: 8px;
+      border-radius: 50%; background: var(--brand-accent);
+      animation: typing 1.2s infinite ease-in-out;
+    }
+    .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes typing { 0%,80%,100%{transform:scale(0.6);opacity:.4} 40%{transform:scale(1);opacity:1} }
+
+    /* ============================================================
+       Feedback bubble
+    ============================================================ */
+    .feedback-bubble {
+      background: rgba(15,98,254,0.1);
+      border: 1px solid rgba(15,98,254,0.3);
+      border-radius: var(--radius);
+      padding: 1rem;
+      font-size: 0.9rem;
+      color: var(--text-primary);
+    }
+
+    /* ============================================================
+       Tags / Skills
+    ============================================================ */
+    .skill-tag {
+      display: inline-block;
+      padding: 0.25em 0.75em;
+      border-radius: 100px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      background: rgba(105,41,196,0.15);
+      border: 1px solid rgba(105,41,196,0.4);
+      color: #a78bfa;
+      margin: 2px;
+    }
+
+    /* ============================================================
+       Hero gradient
+    ============================================================ */
+    .hero-gradient {
+      background: linear-gradient(135deg, #0f0f1a 0%, #1a1040 50%, #0d1a2d 100%);
+    }
+
+    /* ============================================================
+       Upload dropzone
+    ============================================================ */
+    .dropzone {
+      border: 2px dashed var(--border-subtle);
+      border-radius: var(--radius);
+      padding: 3rem 1.5rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+    .dropzone:hover, .dropzone.drag-over {
+      border-color: var(--brand-primary);
+      background: rgba(15,98,254,0.06);
+    }
+
+    /* ============================================================
+       Toast
+    ============================================================ */
+    .toast-container { z-index: 9999; }
+
+    /* ============================================================
+       Scrollbar
+    ============================================================ */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--surface-1); }
+    ::-webkit-scrollbar-thumb { background: var(--surface-4); border-radius: 3px; }
+
+    /* ============================================================
+       Responsive helpers
+    ============================================================ */
+    @media (max-width: 768px) {
+      .score-ring { width: 80px; height: 80px; font-size: 1.3rem; }
+      .hero-title { font-size: 2rem !important; }
+    }
+
+    /* ============================================================
+       Animations
+    ============================================================ */
+    .fade-in { animation: fadeIn 0.5s ease forwards; }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+
+    .pulse-ring {
+      animation: pulseRing 2s infinite;
+    }
+    @keyframes pulseRing {
+      0%,100%{box-shadow:0 0 0 0 rgba(15,98,254,0.3)}
+      50%{box-shadow:0 0 0 12px rgba(15,98,254,0)}
+    }
+
+    /* IBM-style section divider */
+    .section-divider {
+      height: 2px;
+      background: linear-gradient(90deg, var(--brand-primary), transparent);
+      border: none;
+      opacity: 1;
+    }
+  </style>
+
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+<!-- ===================== NAVBAR ===================== -->
+<nav class="navbar navbar-expand-lg main-nav sticky-top">
+  <div class="container">
+    <a class="navbar-brand d-flex align-items-center fw-bold" href="/">
+      <span class="navbar-brand-logo">AI</span>
+      <span>Interview <span class="text-primary">Trainer</span></span>
+    </a>
+
+    <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" id="navMenu">
+      <ul class="navbar-nav me-auto ms-4 gap-1">
+        <li class="nav-item">
+          <a class="nav-link {% if request.endpoint == 'main.index' %}text-primary{% endif %}" href="/">
+            <i class="bi bi-house me-1"></i>Home
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link {% if request.endpoint == 'main.dashboard' %}text-primary{% endif %}" href="/dashboard">
+            <i class="bi bi-speedometer2 me-1"></i>Dashboard
+          </a>
+        </li>
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
+            <i class="bi bi-chat-square-text me-1"></i>Interview
+          </a>
+          <ul class="dropdown-menu" style="background:var(--surface-3); border-color:var(--border-subtle);">
+            <li><a class="dropdown-item" href="/interview/hr"><i class="bi bi-people me-2 text-primary"></i>HR Interview</a></li>
+            <li><a class="dropdown-item" href="/interview/technical"><i class="bi bi-code-slash me-2 text-primary"></i>Technical Interview</a></li>
+          </ul>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link {% if request.endpoint == 'resume.upload_page' %}text-primary{% endif %}" href="/resume/">
+            <i class="bi bi-file-earmark-person me-1"></i>Resume
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link {% if request.endpoint == 'main.scorecard' %}text-primary{% endif %}" href="/scorecard">
+            <i class="bi bi-bar-chart me-1"></i>Scorecard
+          </a>
+        </li>
+      </ul>
+
+      <div class="d-flex align-items-center gap-2">
+        <!-- Dark/Light toggle -->
+        <button class="btn btn-sm btn-outline-secondary" id="themeToggle" title="Toggle theme">
+          <i class="bi bi-moon-stars-fill" id="themeIcon"></i>
+        </button>
+        <a href="/interview/hr" class="btn btn-primary btn-sm">
+          <i class="bi bi-play-fill me-1"></i>Start Interview
+        </a>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- ===================== FLASH MESSAGES ===================== -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="container mt-3">
+      {% for category, message in messages %}
+        <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show" role="alert">
+          {{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+
+<!-- ===================== MAIN CONTENT ===================== -->
+<main>
+  {% block content %}{% endblock %}
+</main>
+
+<!-- ===================== FOOTER ===================== -->
+<footer class="mt-5 py-4 border-top" style="border-color: var(--border-subtle) !important; background: var(--surface-2);">
+  <div class="container">
+    <div class="row align-items-center">
+      <div class="col-md-6">
+        <div class="d-flex align-items-center gap-2 mb-2 mb-md-0">
+          <span class="navbar-brand-logo" style="width:24px;height:24px;font-size:11px;">AI</span>
+          <span class="fw-semibold">Interview Trainer</span>
+          <span class="text-secondary">|</span>
+          <small class="text-secondary">Powered by <strong class="text-primary">IBM watsonx.ai</strong></small>
+        </div>
+      </div>
+      <div class="col-md-6 text-md-end">
+        <small class="text-secondary">
+          <i class="bi bi-shield-check me-1"></i>Built for student interview preparation
+          &nbsp;·&nbsp;
+          <a href="https://ibm.com/watsonx" class="text-primary text-decoration-none" target="_blank">IBM watsonx</a>
+        </small>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<!-- ===================== TOAST CONTAINER ===================== -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3" id="toastContainer"></div>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+/* ============================================================
+   Theme toggle
+============================================================ */
+(function () {
+  const html = document.documentElement;
+  const btn = document.getElementById('themeToggle');
+  const icon = document.getElementById('themeIcon');
+  const saved = localStorage.getItem('theme') || 'dark';
+  html.setAttribute('data-bs-theme', saved);
+  icon.className = saved === 'dark' ? 'bi bi-moon-stars-fill' : 'bi bi-sun-fill';
+
+  btn.addEventListener('click', () => {
+    const current = html.getAttribute('data-bs-theme');
+    const next = current === 'dark' ? 'light' : 'dark';
+    html.setAttribute('data-bs-theme', next);
+    localStorage.setItem('theme', next);
+    icon.className = next === 'dark' ? 'bi bi-moon-stars-fill' : 'bi bi-sun-fill';
+  });
+})();
+
+/* ============================================================
+   Toast helper
+============================================================ */
+function showToast(message, type = 'info') {
+  const colors = { success: '#24a148', danger: '#da1e28', info: '#0f62fe', warning: '#f1c21b' };
+  const container = document.getElementById('toastContainer');
+  const id = 'toast_' + Date.now();
+  container.insertAdjacentHTML('beforeend', `
+    <div id="${id}" class="toast align-items-center text-white border-0 show" role="alert" style="background:${colors[type]||colors.info}">
+      <div class="d-flex">
+        <div class="toast-body">${message}</div>
+        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+      </div>
+    </div>`);
+  const el = document.getElementById(id);
+  const t = new bootstrap.Toast(el, { delay: 4000 });
+  t.show();
+  el.addEventListener('hidden.bs.toast', () => el.remove());
+}
+
+/* ============================================================
+   Global fetch helper with error surfacing
+============================================================ */
+async function apiFetch(url, options = {}) {
+  try {
+    const res = await fetch(url, {
+      headers: { 'Content-Type': 'application/json', ...options.headers },
+      ...options
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    return data;
+  } catch (err) {
+    showToast(err.message || 'Network error', 'danger');
+    throw err;
+  }
+}
+</script>
+
+{% block extra_js %}{% endblock %}
+</body>
+</html>
